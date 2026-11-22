@@ -94,6 +94,7 @@
         "SoundTypeMixin",
         "StatePropertiesPredicateMixin",
         "StatsCounterMixin",
+        "TagLoaderMixin",
         "TagParserMixin",
         "UnitMixin",
         "WitchMixin",

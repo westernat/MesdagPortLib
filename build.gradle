@@ -105,6 +105,9 @@ obfuscation {
 }
 
 repositories {
+    flatDir {
+        dirs 'libs'
+    }
     mavenLocal()
     mavenCentral()
     maven {

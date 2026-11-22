@@ -30,6 +30,7 @@ import org.mesdag.portlib.datamap.builtin.PortFurnaceFuel;
 import org.mesdag.portlib.diff.PortAdvancedAddEntityPayload;
 import org.mesdag.portlib.diff.PortRegistries;
 import org.mesdag.portlib.diff.PortSyncEffectParticlesS2C;
+import org.mesdag.portlib.diff.PortTagRedirector;
 import org.mesdag.portlib.diff.attachment.PortAttachmentInternals;
 import org.mesdag.portlib.diff.attachment.PortAttachmentSync;
 import org.mesdag.portlib.diff.attachment.PortSyncAttachmentsPayload;
@@ -44,6 +45,7 @@ import org.mesdag.portlib.network.PortNetworkHandler;
 import org.mesdag.portlib.network.config.PortConfigurationFinishedPayload;
 import org.mesdag.portlib.network.config.PortConfigurationFragmentPayload;
 import org.mesdag.portlib.registries.*;
+import org.mesdag.portlib.wrapper.PortEnvironment;
 import org.mesdag.portlib.wrapper.common.PortBooleanAttribute;
 import org.mesdag.portlib.wrapper.common.extensions.IPortAttributeExtension;
 import org.mesdag.portlib.wrapper.common.extensions.IPortSoundTypeExtension;
@@ -56,6 +58,7 @@ import org.slf4j.LoggerFactory;
 public class PortLib {
     public static final String MODID = "portlib";
     public static final Logger LOGGER = LoggerFactory.getLogger("PortLib");
+    public static final boolean SINYTRA_CONNECTOR_LOADED = PortEnvironment.isModLoaded("connectormod");
     private static PortNetworkHandler NETWORK_HANDLER;
 
     private static final PortAttributeRegistration ATTRIBUTES = PortRegisterHandler.attribute(MODID);
@@ -183,6 +186,9 @@ public class PortLib {
         PortEventHooks.init();
         PortAttachmentInternals.init();
         PortDataMapLoader.init();
+        if (!SINYTRA_CONNECTOR_LOADED) {
+            PortTagRedirector.init();
+        }
         IEventBus eventBus = context.getModEventBus();
         PortSoundEvents.register(eventBus);
         GLOBAL_LOOT_MODIFIERS.register(eventBus);
