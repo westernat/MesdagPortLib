@@ -126,6 +126,10 @@ repositories {
             includeGroup "curse.maven"
         }
     }
+    maven {
+        name = "C4's Maven"
+        url = 'https://maven.theillusivec4.top/'
+    }
 }
 
 boolean slim = true
@@ -142,6 +146,11 @@ dependencies {
 //    modRuntimeOnly("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
 //    modRuntimeOnly("curse.maven:sophisticated-backpacks-422301:9154766")
 //    modRuntimeOnly("curse.maven:sophisticated-core-618298:9151366")
+
+//    modRuntimeOnly("curse.maven:enigmatic-legacy-336184:5600004")
+//    modRuntimeOnly("curse.maven:caelus-308989:5281700")
+//    modRuntimeOnly("top.theillusivec4.curios:curios-forge:${curios_version}")
+//    modRuntimeOnly("curse.maven:patchouli-306770:7731017")
 }
 
 jar {

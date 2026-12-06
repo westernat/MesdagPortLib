@@ -35,7 +35,6 @@ import org.mesdag.portlib.wrapper.common.PortEffectCures;
 import org.mesdag.portlib.wrapper.common.damagesource.PortDamageContainer;
 import org.mesdag.portlib.wrapper.common.extensions.IPortLivingEntityExtension;
 import org.mesdag.portlib.wrapper.common.extensions.IPortMobEffectInstanceExtension;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -151,11 +150,6 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         return portlib$ev.get().shieldDamage();
     }
 
-    @Inject(method = "hurt", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/LivingEntity;walkAnimation:Lnet/minecraft/world/entity/WalkAnimationState;", opcode = Opcodes.GETFIELD))
-    private void updateContainer(CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) float amount) {
-        portlib$damageContainers.peek().setNewDamage(amount);
-    }
-
     @Inject(method = "hurt", at = @At(value = "RETURN", ordinal = 5))
     private void popEarly(CallbackInfoReturnable<Boolean> cir) {
         if (!portlib$damageContainers.isEmpty()) {
@@ -204,6 +198,7 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
     @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getDamageAfterArmorAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"))
     private float setArmorReduction(LivingEntity instance, DamageSource damageSource, float damageAmount, Operation<Float> original) {
         PortDamageContainer container = portlib$damageContainers.peek();
+        container.setNewDamage(damageAmount); // forge直到这个阶段才获取到最终伤害值
         container.setReduction(PortDamageContainer.PortReduction.ARMOR, container.getNewDamage() - original.call(instance, damageSource, container.getNewDamage()));
         return container.getNewDamage(); // 即onLivingDamagePre方法替换掉的getDamageAfterMagicAbsorb方法的第二个参数
     }

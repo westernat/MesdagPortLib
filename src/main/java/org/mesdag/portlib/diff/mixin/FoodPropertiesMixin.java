@@ -36,13 +36,11 @@ public abstract class FoodPropertiesMixin implements IPortFoodProperties {
 
     @Override
     public @Nullable ItemStack portlib$getUsingConvertsTo() {
-        return portlib$usingConvertsTo.get();
+        return portlib$usingConvertsTo == null ? null : portlib$usingConvertsTo.get();
     }
 
     @Override
     public void portlib$setUsingConvertsTo(@Nullable Supplier<@Nullable ItemStack> stack) {
-        // 1.21 的默认语义是“不产生转换物品”。1.20 构建器可能用 null 表示未配置，
-        // 因此在桥接层统一归一化，避免每个调用方都重复补空 Supplier。
         this.portlib$usingConvertsTo = stack == null ? () -> null : stack;
     }
 
