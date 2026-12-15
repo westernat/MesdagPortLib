@@ -6,13 +6,33 @@ import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RegistryLayer;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.LoadingModList;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import org.mesdag.portlib.PortLib;
 
-public class PortEnvironment {
+public enum PortEnvironment {
+    CLIENT,
+    DEDICATED_SERVER;
+
+    public boolean isDedicatedServer() {
+        return this == DEDICATED_SERVER;
+    }
+
+    public boolean isClient() {
+        return this == CLIENT;
+    }
+
+    public Dist unwrap() {
+        return this == CLIENT ? Dist.CLIENT : Dist.DEDICATED_SERVER;
+    }
+
+    public static PortEnvironment wrap(Dist dist) {
+        return dist == Dist.CLIENT ? CLIENT : DEDICATED_SERVER;
+    }
+
     public static boolean isPhysicalClient() {
         return FMLEnvironment.dist.isClient();
     }

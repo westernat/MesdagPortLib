@@ -226,17 +226,15 @@ public class PortLib {
             }
         });
 
-        PortEventHandler.addListener((PortRegisterPayloadHandlersEvent event) -> {
-            NETWORK_HANDLER = event.registrar("1")
-                    .registerInGameS2C(PortSyncEffectParticlesS2C.class, PortSyncEffectParticlesS2C.IDENTIFIER, PortSyncEffectParticlesS2C.STREAM_CODEC)
-                    .registerInGameS2C(PortAdvancedAddEntityPayload.class, PortAdvancedAddEntityPayload.ID, PortAdvancedAddEntityPayload.STREAM_CODEC, PortAdvancedAddEntityPayload::handle)
-                    .registerInGameS2C(PortSyncAttachmentsPayload.class, PortSyncAttachmentsPayload.IDENTIFIER, PortSyncAttachmentsPayload.STREAM_CODEC)
+        PortEventHandler.addListener((PortRegisterPayloadHandlersEvent event) -> NETWORK_HANDLER = event.registrar("1")
+                .registerInGameS2C(PortSyncEffectParticlesS2C.class, PortSyncEffectParticlesS2C.IDENTIFIER, PortSyncEffectParticlesS2C.STREAM_CODEC)
+                .registerInGameS2C(PortAdvancedAddEntityPayload.class, PortAdvancedAddEntityPayload.ID, PortAdvancedAddEntityPayload.STREAM_CODEC, PortAdvancedAddEntityPayload::handle)
+                .registerInGameS2C(PortSyncAttachmentsPayload.class, PortSyncAttachmentsPayload.IDENTIFIER, PortSyncAttachmentsPayload.STREAM_CODEC)
 
-                    .registerLoginS2C(PortConfigurationFinishedPayload.class, PortConfigurationFinishedPayload.IDENTIFIER, PortConfigurationFinishedPayload.STREAM_CODEC)
-                    .registerLoginS2C(PortConfigurationFragmentPayload.class, PortConfigurationFragmentPayload.IDENTIFIER, PortConfigurationFragmentPayload.STREAM_CODEC)
+                .registerLoginS2C(PortConfigurationFinishedPayload.class, PortConfigurationFinishedPayload.IDENTIFIER, PortConfigurationFinishedPayload.STREAM_CODEC)
+                .registerLoginS2C(PortConfigurationFragmentPayload.class, PortConfigurationFragmentPayload.IDENTIFIER, PortConfigurationFragmentPayload.STREAM_CODEC)
 
-                    .getDelegate();
-        });
+                .getDelegate());
     }
 
     public static PortNetworkHandler getNetworkHandler() {

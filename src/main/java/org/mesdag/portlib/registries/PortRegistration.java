@@ -80,6 +80,11 @@ public class PortRegistration<R> {
         return (List<PortRegistryEntry<R, T>>) (List<?>) entries;
     }
 
+    /// 仅用于触发类初始化
+    public void register() {
+        // 滚木
+    }
+
     private static boolean reflected;
     private static boolean skip;
     private static Object wrapper;

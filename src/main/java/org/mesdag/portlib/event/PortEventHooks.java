@@ -6,13 +6,19 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoader;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.IModBusEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.loading.moddiscovery.ModAnnotation;
+import net.minecraftforge.forgespi.language.ModFileScanData;
 import net.minecraftforge.registries.NewRegistryEvent;
 import org.mesdag.portlib.PortLib;
 import org.mesdag.portlib.diff.Diff;
@@ -24,21 +30,69 @@ import org.mesdag.portlib.event.other.PortBlockEntityTypeAddBlocksEvent;
 import org.mesdag.portlib.event.registries.PortModifyRegistriesEvent;
 import org.mesdag.portlib.event.registries.PortNewRegistryEvent;
 import org.mesdag.portlib.wrapper.PortEnvironment;
+import org.objectweb.asm.Type;
 
 import java.lang.invoke.*;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public class PortEventHooks {
     private static final Table<Class<? extends Event>, Class<? extends PortEvent<?>>, Function<? extends Event, ? extends PortEvent<?>>> wrappers = HashBasedTable.create();
     private static final Map<Class<? extends PortEvent<?>>, Class<? extends Event>> rawGetter = new Reference2ObjectOpenHashMap<>();
     private static final Table<Class<? extends Event>, Class<? extends PortEvent<?>>, Predicate<? extends Event>> predicates = HashBasedTable.create();
+    private static final Type AUTO_SUBSCRIBER = Type.getType(PortEventBusSubscriber.class);
+    private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
+    private static final MethodType _EVENT_V = MethodType.methodType(void.class, Event.class);
 
     private static boolean setup;
+
+    /// 在模组构造方法中调用，将会自动订阅被port的事件以及原生事件
+    @SuppressWarnings("unchecked")
+    public static void autoSubscribe(Object mod) {
+        Mod modAnnotation = mod.getClass().getAnnotation(Mod.class);
+        if (modAnnotation == null) return;
+        ClassLoader loader = mod.getClass().getClassLoader();
+        for (ModFileScanData.AnnotationData data : ModList.get().getModFileById(modAnnotation.value()).getFile().getScanResult().getAnnotations()) {
+            if (!AUTO_SUBSCRIBER.equals(data.annotationType())) continue;
+            List<ModAnnotation.EnumHolder> sidesValue = (List<ModAnnotation.EnumHolder>) data.annotationData().get("value");
+            EnumSet<Dist> sides = sidesValue == null ? EnumSet.allOf(Dist.class) : sidesValue.stream().map(eh -> Dist.valueOf(eh.getValue())).collect(Collectors.toCollection(() -> EnumSet.noneOf(Dist.class)));
+            String modId = (String) data.annotationData().getOrDefault("modid", modAnnotation.value());
+
+            if (Objects.equals(modAnnotation.value(), modId) && sides.contains(FMLEnvironment.dist)) {
+                try {
+                    Class<?> clazz = Class.forName(data.clazz().getClassName(), true, loader);
+                    for (Method method : clazz.getDeclaredMethods()) {
+                        if (!Modifier.isStatic(method.getModifiers())) continue;
+                        PortSubscribeEvent annotation = method.getAnnotation(PortSubscribeEvent.class);
+                        if (annotation == null) continue;
+                        Class<?>[] types = method.getParameterTypes();
+                        if (types.length != 1 || !Event.class.isAssignableFrom(types[0])) continue;
+                        method.setAccessible(true);
+                        MethodHandle handle = LOOKUP.unreflect(method).asType(_EVENT_V);
+
+                        PortEventHandler.addListener(annotation.priority(), annotation.receiveCanceled(), (Class<Event>) types[0], event -> {
+                            try {
+                                handle.invokeExact(event);
+                            } catch (Throwable e) {
+                                throw new RuntimeException(e);
+                            }
+                        });
+                    }
+                } catch (Throwable e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+    }
 
     @Diff
     public static void init() {
