@@ -39,7 +39,6 @@ import java.lang.reflect.Modifier;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -65,9 +64,8 @@ public class PortEventHooks {
             if (!AUTO_SUBSCRIBER.equals(data.annotationType())) continue;
             List<ModAnnotation.EnumHolder> sidesValue = (List<ModAnnotation.EnumHolder>) data.annotationData().get("value");
             EnumSet<Dist> sides = sidesValue == null ? EnumSet.allOf(Dist.class) : sidesValue.stream().map(eh -> Dist.valueOf(eh.getValue())).collect(Collectors.toCollection(() -> EnumSet.noneOf(Dist.class)));
-            String modId = (String) data.annotationData().getOrDefault("modid", modAnnotation.value());
 
-            if (Objects.equals(modAnnotation.value(), modId) && sides.contains(FMLEnvironment.dist)) {
+            if (sides.contains(FMLEnvironment.dist)) {
                 try {
                     Class<?> clazz = Class.forName(data.clazz().getClassName(), true, loader);
                     for (Method method : clazz.getDeclaredMethods()) {
