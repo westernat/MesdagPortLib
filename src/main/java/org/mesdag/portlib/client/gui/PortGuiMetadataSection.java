@@ -7,6 +7,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
 import net.minecraft.server.packs.resources.ResourceMetadata;
+import org.jetbrains.annotations.NotNull;
 import org.mesdag.portlib.PortLib;
 
 import java.util.Optional;
@@ -17,15 +18,17 @@ public record PortGuiMetadataSection(PortGuiSpriteScaling scaling) {
     public static final Codec<PortGuiMetadataSection> CODEC = PortGuiSpriteScaling.CODEC
             .optionalFieldOf("scaling", PortGuiSpriteScaling.DEFAULT).xmap(PortGuiMetadataSection::new, PortGuiMetadataSection::scaling).codec();
     public static final MetadataSectionSerializer<PortGuiMetadataSection> TYPE = new MetadataSectionSerializer<>() {
+        @NotNull
         @Override
         public String getMetadataSectionName() {
             return "gui";
         }
 
+        @NotNull
         @Override
         public PortGuiMetadataSection fromJson(JsonObject json) {
             return CODEC.parse(JsonOps.INSTANCE, json).resultOrPartial(PortLib.LOGGER::error)
-                    .orElseThrow(() -> new JsonParseException("无效的 GUI 精灵元数据"));
+                    .orElseThrow(() -> new JsonParseException("Invalid GUI sprite metadata"));
         }
     };
 
@@ -33,10 +36,11 @@ public record PortGuiMetadataSection(PortGuiSpriteScaling scaling) {
     public static ResourceMetadata cache(ResourceMetadata metadata) {
         Supplier<Optional<PortGuiMetadataSection>> gui = Suppliers.memoize(() -> metadata.getSection(TYPE));
         return new ResourceMetadata() {
+            @NotNull
             @Override
             @SuppressWarnings("unchecked")
             public <T> Optional<T> getSection(MetadataSectionSerializer<T> serializer) {
-                return serializer == TYPE ? (Optional<T>) (Optional<?>) gui.get() : metadata.getSection(serializer);
+                return serializer == TYPE ? (Optional<T>) gui.get() : metadata.getSection(serializer);
             }
         };
     }

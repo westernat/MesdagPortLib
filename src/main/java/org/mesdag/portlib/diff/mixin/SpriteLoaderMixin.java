@@ -26,7 +26,7 @@ public abstract class SpriteLoaderMixin {
         try {
             IPortSpriteContentsExtension.of(contents).portlib$setMetadata(PortGuiMetadataSection.cache(resource.metadata()));
         } catch (IOException exception) {
-            PortLib.LOGGER.error("无法读取精灵元数据：{}", location, exception);
+            PortLib.LOGGER.error("Failed to read sprite metadata for {}", location, exception);
             contents.close();
             cir.setReturnValue(null);
         }

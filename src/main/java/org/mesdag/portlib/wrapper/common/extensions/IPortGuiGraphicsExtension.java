@@ -99,7 +99,7 @@ public interface IPortGuiGraphicsExtension {
         }
 
         if (spriteWidth <= 0 || spriteHeight <= 0) {
-            throw new IllegalArgumentException("平铺纹理的尺寸必须为正数");
+            throw new IllegalArgumentException("Tile width and height must be positive");
         }
 
         for (int offsetX = 0; offsetX < width; offsetX += spriteWidth) {

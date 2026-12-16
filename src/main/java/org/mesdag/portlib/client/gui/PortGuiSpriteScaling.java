@@ -37,16 +37,16 @@ public interface PortGuiSpriteScaling {
     }
 
     record NineSlice(int width, int height, Border border) implements PortGuiSpriteScaling {
-        public static final Codec<NineSlice> CODEC = RecordCodecBuilder.<NineSlice>create(instance -> instance.group(
+        public static final Codec<NineSlice> CODEC = RecordCodecBuilder.<NineSlice>mapCodec(instance -> instance.group(
                 ExtraCodecs.POSITIVE_INT.fieldOf("width").forGetter(NineSlice::width),
                 ExtraCodecs.POSITIVE_INT.fieldOf("height").forGetter(NineSlice::height),
                 Border.CODEC.fieldOf("border").forGetter(NineSlice::border)
-        ).apply(instance, NineSlice::new)).flatXmap(NineSlice::validate, NineSlice::validate);
+        ).apply(instance, NineSlice::new)).flatXmap(NineSlice::validate, NineSlice::validate).codec();
 
         private static DataResult<NineSlice> validate(NineSlice scaling) {
             Border border = scaling.border();
             if (border.left() >= scaling.width() - border.right() || border.top() >= scaling.height() - border.bottom()) {
-                return DataResult.error(() -> "九宫格边框必须保留正尺寸的中心区域");
+                return DataResult.error(() -> "Nine-slice borders must leave a positive center width and height");
             }
 
             return DataResult.success(scaling);
