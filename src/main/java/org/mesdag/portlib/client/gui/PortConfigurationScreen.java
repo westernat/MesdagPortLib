@@ -12,16 +12,16 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.jetbrains.annotations.NotNull;
 import org.mesdag.portlib.config.PortConfigView;
 
 import java.util.List;
 import java.util.Locale;
 
-/**
- * NeoForge 自动配置界面在 Forge 1.20 上的桥接实现。
- */
+/// NeoForge 自动配置界面在 Forge 1.20 上的桥接实现。
 public class PortConfigurationScreen extends Screen {
     private static final int LIST_TOP = 32;
     private static final int LIST_BOTTOM_MARGIN = 32;
@@ -92,6 +92,14 @@ public class PortConfigurationScreen extends Screen {
     private static Component configurationTitle(ModContainer mod) {
         String key = mod.getModId() + ".configuration.title";
         return I18n.exists(key) ? Component.translatable(key) : Component.translatable("portlib.configuration.title", mod.getModInfo().getDisplayName());
+    }
+
+    public static void registerExtensionPoint(FMLJavaModLoadingContext context) {
+        registerExtensionPoint(context.getContainer());
+    }
+
+    public static void registerExtensionPoint(ModContainer container) {
+        container.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new PortConfigurationScreen(container, parent)));
     }
 
     private static final class ConfigList extends ContainerObjectSelectionList<ConfigRow> {
@@ -173,5 +181,4 @@ public class PortConfigurationScreen extends Screen {
             return fullWidth ? List.of(widget) : List.of(label, widget);
         }
     }
-
 }
