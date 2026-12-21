@@ -2,7 +2,6 @@ package org.mesdag.portlib.wrapper.common.damagesource;
 
 import net.minecraft.world.damagesource.DamageSource;
 import org.jetbrains.annotations.ApiStatus;
-import org.mesdag.portlib.event.entity.living.PortLivingShieldBlockEvent;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -62,13 +61,6 @@ public class PortDamageContainer {
 
     public float getReduction(PortReduction type) {
         return reductions.getOrDefault(type, 0f);
-    }
-
-    @ApiStatus.Internal
-    public void setBlockedDamage(PortLivingShieldBlockEvent event) {
-        if (event.getBlocked()) {
-            this.setBlockedDamage(event.getBlockedDamage(), event.shieldDamage());
-        }
     }
 
     @ApiStatus.Internal
