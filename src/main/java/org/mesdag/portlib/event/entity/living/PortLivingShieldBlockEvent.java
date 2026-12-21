@@ -35,7 +35,7 @@ public class PortLivingShieldBlockEvent extends LivingEvent {
     }
 
     public float getOriginalBlockedDamage() {
-        return container.getOriginalDamage();
+        return container.getNewDamage();
     }
 
     public float getBlockedDamage() {

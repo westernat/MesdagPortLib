@@ -118,6 +118,11 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         }
     }
 
+    @ModifyVariable(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isSleeping()Z", shift = At.Shift.AFTER), argsOnly = true)
+    private float syncDamageAfterIncoming(float amount) {
+        return portlib$damageContainers.peek().getNewDamage();
+    }
+
     @ModifyVariable(method = "hurt", at = @At(value = "STORE"), name = "f")
     private float peekNewDamage(float f) {
         return portlib$damageContainers.peek().getNewDamage();
@@ -131,18 +136,23 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         return event.getBlocked();
     }
 
-    @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/event/entity/living/ShieldBlockEvent;isCanceled()Z", remap = false))
-    private void dealForgeEv(
-            CallbackInfoReturnable<Boolean> cir,
-            @Local(name = "ev") ShieldBlockEvent ev,
-            @Share("portlib$ev") LocalRef<PortLivingShieldBlockEvent> portlib$ev
-    ) {
-        if (ev.isCanceled() && !portlib$ev.get().getOriginalBlock()) {
-            ev.setCanceled(false);
+    @ModifyArg(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onShieldBlock(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)Lnet/minecraftforge/event/entity/living/ShieldBlockEvent;", remap = false), index = 2)
+    private float usePortBlockedDamageForForgeEvent(float blocked, @Share("portlib$ev") LocalRef<PortLivingShieldBlockEvent> portlib$ev) {
+        return portlib$ev.get().getBlockedDamage();
+    }
+
+    @ModifyExpressionValue(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onShieldBlock(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)Lnet/minecraftforge/event/entity/living/ShieldBlockEvent;", remap = false))
+    private ShieldBlockEvent syncContainerAfterForgeShieldBlock(ShieldBlockEvent original, @Share("portlib$ev") LocalRef<PortLivingShieldBlockEvent> portlib$ev) {
+        if (!original.isCanceled()) {
+            float shieldDamage = original.shieldTakesDamage() ? portlib$ev.get().shieldDamage() : 0.0F;
+            portlib$damageContainers.peek().setBlockedDamage(original.getBlockedDamage(), shieldDamage);
         }
-        if (!ev.shieldTakesDamage()) {
-            portlib$ev.get().setShieldDamage(0);
-        }
+        return original;
+    }
+
+    @ModifyExpressionValue(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/event/entity/living/ShieldBlockEvent;shieldTakesDamage()Z", remap = false))
+    private boolean dealForgeEv(boolean original, @Share("portlib$ev") LocalRef<PortLivingShieldBlockEvent> portlib$ev) {
+        return original && portlib$ev.get().shieldDamage() > 0;
     }
 
     @ModifyArg(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;hurtCurrentlyUsedShield(F)V"))
@@ -150,16 +160,26 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         return portlib$ev.get().shieldDamage();
     }
 
-    @Inject(method = "hurt", at = @At(value = "RETURN", ordinal = 5))
-    private void popEarly(CallbackInfoReturnable<Boolean> cir) {
-        if (!portlib$damageContainers.isEmpty()) {
-            portlib$damageContainers.pop();
-        }
+    @ModifyVariable(method = "hurt", at = @At(value = "STORE", ordinal = 0), argsOnly = true)
+    private float syncLocalAmountAfterShield(float amount) {
+        return portlib$damageContainers.peek().getNewDamage();
     }
 
-    @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V", ordinal = 0))
-    private void setReduction(CallbackInfoReturnable<Boolean> cir) {
-        portlib$damageContainers.peek().setReduction(PortDamageContainer.PortReduction.INVULNERABILITY, lastHurt);
+    @Inject(method = "hurt",at= @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/WalkAnimationState;setSpeed(F)V"))
+    private void updateContainerWithLocalValue(CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) float amount) {
+        portlib$damageContainers.peek().setNewDamage(amount);
+    }
+
+    @ModifyArg(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V", ordinal = 0), index = 1)
+    private float applyInvulnerabilityReduction(float damage) {
+        PortDamageContainer container = portlib$damageContainers.peek();
+        container.setReduction(PortDamageContainer.PortReduction.INVULNERABILITY, lastHurt);
+        return container.getNewDamage();
+    }
+
+    @ModifyArg(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V", ordinal = 1), index = 1)
+    private float useContainerDamage(float damage) {
+        return portlib$damageContainers.peek().getNewDamage();
     }
 
     @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V", ordinal = 1))
@@ -167,14 +187,9 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         portlib$self().invulnerableTime = portlib$damageContainers.peek().getPostAttackInvulnerabilityTicks();
     }
 
-    @ModifyVariable(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;is(Lnet/minecraft/tags/TagKey;)Z", ordinal = 4), argsOnly = true)
+    @ModifyVariable(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSource;getEntity()Lnet/minecraft/world/entity/Entity;"), argsOnly = true)
     private float updateLocalWithContainerValue(float original) {
         return portlib$damageContainers.peek().getNewDamage();
-    }
-
-    @Inject(method = "hurt", at = @At(value = "RETURN", ordinal = 6))
-    private void popLast(CallbackInfoReturnable<Boolean> cir) {
-        portlib$damageContainers.pop();
     }
 
     // endregion hurt
@@ -186,6 +201,17 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
     }
 
     // region actuallyHurt
+
+    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingHurt(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
+    private void markCouldPost(CallbackInfo ci, @Share("couldPost") LocalBooleanRef couldPost) {
+        couldPost.set(true);
+    }
+
+    @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingHurt(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
+    private float syncContainerAfterLivingHurt(float original) {
+        portlib$damageContainers.peek().setNewDamage(original);
+        return original;
+    }
 
     /// ```java
     /// damageAmount = this.getDamageAfterArmorAbsorb(damageSource, damageAmount);
@@ -252,22 +278,22 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         return absorbed.get();
     }
 
-    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingHurt(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
-    private void markCouldPost(CallbackInfo ci, @Share("couldPost") LocalBooleanRef couldPost) {
-        couldPost.set(true);
-    }
-
-    @Inject(method = "actuallyHurt", at = @At("RETURN"))
-    private void onLivingDamagePost(CallbackInfo ci, @Share("couldPost") LocalBooleanRef couldPost) {
-        if (couldPost.get()) {
-            PortDamageContainer container = IPortLivingEntity.of(portlib$self()).portlib$getDamageContainers().peek();
-            PortLivingDamageEvent.Post.onLivingDamagePost(portlib$self(), container);
-        }
+    @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingDamage(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
+    private float syncContainerAfterLivingDamage(float original) {
+        portlib$damageContainers.peek().setNewDamage(original);
+        return original;
     }
 
     @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;gameEvent(Lnet/minecraft/world/level/gameevent/GameEvent;)V", shift = At.Shift.AFTER))
     private void onDamageTaken(CallbackInfo ci) {
         IPortLivingEntityExtension.of(portlib$self()).onDamageTaken(portlib$damageContainers.peek());
+    }
+
+    @Inject(method = "actuallyHurt", at = @At("RETURN"))
+    private void onLivingDamagePost(CallbackInfo ci, @Share("couldPost") LocalBooleanRef couldPost) {
+        if (couldPost.get()) {
+            PortLivingDamageEvent.Post.onLivingDamagePost(portlib$self(), portlib$damageContainers.peek());
+        }
     }
 
     // endregion actuallyHurt

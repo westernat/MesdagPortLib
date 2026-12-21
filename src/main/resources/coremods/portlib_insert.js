@@ -399,6 +399,91 @@ function initializeCoreMod() {
                 node.instructions.insertBefore(node.instructions.getFirst(), list);
                 return node;
             }
+        },
+        'port_pop_damage_container': {
+            'target': {
+                'type': 'METHOD',
+                'class': 'net/minecraft/world/entity/LivingEntity',
+                'methodName': 'hurt',
+                'methodDesc': '(Lnet/minecraft/world/damagesource/DamageSource;F)Z'
+            },
+            'transformer': function (node) {
+                var insns = node.instructions;
+
+                // Skip if this method has already been modified.
+                for (var i = 0; i < insns.size(); i++) {
+                    var check = insns.get(i);
+                    if (check instanceof MethodInsnNode && check.getOpcode() == Opcodes.INVOKEVIRTUAL &&
+                        check.owner === 'java/util/Stack' && check.name === 'pop' &&
+                        check.desc === '()Ljava/lang/Object;') {
+                        return node;
+                    }
+                }
+
+                // Push 发生在 Mixin 注入到 isSleeping() 处的代码中，因此在这里之后设置标记。
+                // 这样事件取消返回（发生在 isSleeping() 调用之前）以及事件前的所有 return 都不会弹栈。
+                var sleepingCall = null;
+                for (var j = 0; j < insns.size(); j++) {
+                    var insn = insns.get(j);
+                    if (insn instanceof MethodInsnNode && insn.getOpcode() == Opcodes.INVOKEVIRTUAL &&
+                        insn.owner === 'net/minecraft/world/entity/LivingEntity' &&
+                        insn.name === ASMAPI.mapMethod('m_5803_') && // isSleeping
+                        insn.desc === '()Z') {
+                        sleepingCall = insn;
+                        break;
+                    }
+                }
+                if (sleepingCall === null) {
+                    ASMAPI.log('WARN', 'Could not find LivingEntity.isSleeping() in hurt, skipping damage container pop injection');
+                    return node;
+                }
+
+                var pushedVar = node.maxLocals;
+                node.maxLocals = pushedVar + 1;
+                if (node.maxStack < 2) node.maxStack = 2;
+
+                // boolean pushed = false;
+                var init = new InsnList();
+                init.add(new InsnNode(Opcodes.ICONST_0));
+                init.add(new VarInsnNode(Opcodes.ISTORE, pushedVar));
+                insns.insert(init);
+
+                // pushed = true; 紧跟 isSleeping() 调用，位于 Mixin 的 push 注入之后。
+                var setPushed = new InsnList();
+                setPushed.add(new InsnNode(Opcodes.ICONST_1));
+                setPushed.add(new VarInsnNode(Opcodes.ISTORE, pushedVar));
+                insns.insert(sleepingCall, setPushed);
+
+                // 对所有 return 统一弹栈，不再依赖 return 的 ordinal。
+                // pushed 标记保证事件前 return 和 incoming 事件取消的 return 不会误弹。
+                var returns = [];
+                for (var k = 0; k < insns.size(); k++) {
+                    var candidate = insns.get(k);
+                    if (candidate instanceof InsnNode && candidate.getOpcode() == Opcodes.IRETURN) {
+                        returns.push(candidate);
+                    }
+                }
+
+                for (var r = 0; r < returns.length; r++) {
+                    var ret = returns[r];
+                    var skip = new LabelNode();
+                    var code = new InsnList();
+                    code.add(new VarInsnNode(Opcodes.ILOAD, pushedVar));
+                    code.add(new JumpInsnNode(Opcodes.IFEQ, skip));
+                    code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    code.add(new FieldInsnNode(Opcodes.GETFIELD,
+                        'net/minecraft/world/entity/LivingEntity',
+                        'portlib$damageContainers',
+                        'Ljava/util/Stack;'));
+                    code.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL,
+                        'java/util/Stack', 'pop', '()Ljava/lang/Object;', false));
+                    code.add(new InsnNode(Opcodes.POP));
+                    code.add(skip);
+                    insns.insertBefore(ret, code);
+                }
+
+                return node;
+            }
         }
     }
 }

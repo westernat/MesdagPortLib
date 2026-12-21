@@ -1,7 +1,8 @@
 package org.mesdag.portlib.wrapper.common.damagesource;
 
 import net.minecraft.world.damagesource.DamageSource;
-import org.mesdag.portlib.diff.Diff;
+import org.jetbrains.annotations.ApiStatus;
+import org.mesdag.portlib.event.entity.living.PortLivingShieldBlockEvent;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -17,7 +18,6 @@ public class PortDamageContainer {
     private float shieldDamage = 0;
     private int invulnerabilityTicksAfterAttack = 20;
 
-    @Diff
     public PortDamageContainer(DamageSource source, float originalDamage) {
         this.source = source;
         this.originalDamage = originalDamage;
@@ -64,7 +64,21 @@ public class PortDamageContainer {
         return reductions.getOrDefault(type, 0f);
     }
 
-    @Diff
+    @ApiStatus.Internal
+    public void setBlockedDamage(PortLivingShieldBlockEvent event) {
+        if (event.getBlocked()) {
+            this.setBlockedDamage(event.getBlockedDamage(), event.shieldDamage());
+        }
+    }
+
+    @ApiStatus.Internal
+    public void setBlockedDamage(float blockedDamage, float shieldDamage) {
+        this.blockedDamage = blockedDamage;
+        this.shieldDamage = shieldDamage;
+        this.newDamage -= blockedDamage;
+    }
+
+    @ApiStatus.Internal
     public void setReduction(PortReduction reduction, float amount) {
         for (var func : reductionFunctions.getOrDefault(reduction, List.of())) {
             amount = func.modify(this, amount);
