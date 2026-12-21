@@ -30,18 +30,28 @@ public abstract class NamespacedWrapperMixin<T> implements IPortMappedRegistry<T
         }
     }
 
-    @ModifyVariable(method = "getHolder(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;", at = @At("HEAD"), argsOnly = true, remap = true)
-    private ResourceKey<T> resolveKey1(ResourceKey<T> key) {
-        return portlib$resolve(key);
+    @ModifyVariable(method = "get(Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;", at = @At("HEAD"), argsOnly = true, remap = true)
+    private ResourceLocation resolveGetLocation(ResourceLocation name) {
+        return name == null ? null : portlib$resolve(name);
     }
 
-    @ModifyVariable(method = "getHolder(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;", at = @At("RETURN"), argsOnly = true, remap = false)
+    @ModifyVariable(method = "get(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/Object;", at = @At("HEAD"), argsOnly = true, remap = true)
+    private ResourceKey<T> resolveGetKey(ResourceKey<T> key) {
+        return key == null ? null : portlib$resolve(key);
+    }
+
+    @ModifyVariable(method = "getHolder(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;", at = @At("HEAD"), argsOnly = true, remap = true)
+    private ResourceKey<T> resolveKey1(ResourceKey<T> key) {
+        return key == null ? null : portlib$resolve(key);
+    }
+
+    @ModifyVariable(method = "getHolder(Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;", at = @At("HEAD"), argsOnly = true, remap = false)
     private ResourceLocation resolveKey2(ResourceLocation location) {
-        return portlib$resolve(location);
+        return location == null ? null : portlib$resolve(location);
     }
 
     @ModifyVariable(method = "getOrCreateHolderOrThrow", at = @At("HEAD"), argsOnly = true, remap = true)
     private ResourceKey<T> resolveKey3(ResourceKey<T> key) {
-        return portlib$resolve(key);
+        return key == null ? null : portlib$resolve(key);
     }
 }

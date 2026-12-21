@@ -14,6 +14,7 @@ import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.mesdag.portlib.diff.Diff;
+import org.mesdag.portlib.diff.IPortLivingEntity;
 import org.mesdag.portlib.diff.IPortMobEffectInstance;
 import org.mesdag.portlib.diff.mixin.LivingEntityAccessor;
 import org.mesdag.portlib.event.entity.living.PortMobEffectEvent;
@@ -76,6 +77,11 @@ public interface IPortLivingEntityExtension extends IPortEntityExtension {
 
     @Protected
     default void triggerOnDeathMobEffects(Entity.RemovalReason reason) {
+        IPortLivingEntity port = IPortLivingEntity.of(self());
+        if (port.portlib$isDeathEffectsTriggered()) {
+            return;
+        }
+        port.portlib$setDeathEffectsTriggered(true);
         for (MobEffectInstance instance : self().getActiveEffects()) {
             IPortMobEffectInstance.of(instance).onMobRemoved(self(), reason);
         }

@@ -81,13 +81,13 @@ public final class PortBuildCreativeModeTabContentsEvent extends Event implement
         if (isParentTab(visibility)) {
             assertTargetExists(parentEntries, existingEntry);
             assertNewEntryDoesNotAlreadyExists(parentEntries, newEntry);
-            parentEntries.putAfter(existingEntry, newEntry, CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
+            parentEntries.putAfter(existingEntry, newEntry, CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
         }
 
         if (isSearchTab(visibility)) {
             assertTargetExists(searchEntries, existingEntry);
             assertNewEntryDoesNotAlreadyExists(searchEntries, newEntry);
-            searchEntries.putAfter(existingEntry, newEntry, CreativeModeTab.TabVisibility.PARENT_TAB_ONLY);
+            searchEntries.putAfter(existingEntry, newEntry, CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY);
         }
     }
 

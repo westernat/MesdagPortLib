@@ -2,12 +2,13 @@ package org.mesdag.portlib.event.client;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.fml.event.IModBusEvent;
 import org.mesdag.portlib.diff.Diff;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class PortRegisterMaterialAtlasesEvent extends Event {
+public class PortRegisterMaterialAtlasesEvent extends Event implements IModBusEvent {
     private final Map<ResourceLocation, ResourceLocation> originalAtlases;
     private Map<ResourceLocation, ResourceLocation> atlases;
 

@@ -22,8 +22,8 @@ public abstract class ReloadableServerResourcesMixin {
     private static void init(
             CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> cir,
             @Local(argsOnly = true) RegistryAccess.Frozen registryAccess,
-            @Local(name = "listeners") List<PreparableReloadListener> listeners,
-            @Local(name = "reloadableserverresources") ReloadableServerResources reloadableserverresources
+            @Local List<PreparableReloadListener> listeners,
+            @Local ReloadableServerResources reloadableserverresources
     ) {
         for (PreparableReloadListener listener : listeners) {
             if (listener instanceof PortContextAwareReloadListener c) {
@@ -35,7 +35,7 @@ public abstract class ReloadableServerResourcesMixin {
     @ModifyArg(method = "loadResources", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenApply(Ljava/util/function/Function;)Ljava/util/concurrent/CompletableFuture;"))
     private static <T, U> Function<? super T, ? extends U> clear(
             Function<? super T, ? extends U> fn,
-            @Local(name = "listeners") List<PreparableReloadListener> listeners
+            @Local List<PreparableReloadListener> listeners
     ) {
         return value -> {
             for (PreparableReloadListener listener : listeners) {

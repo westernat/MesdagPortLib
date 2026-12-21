@@ -107,8 +107,9 @@ public abstract class ItemMixin implements IPortItem {
 
     @ModifyReturnValue(method = "getDefaultAttributeModifiers", at = @At("RETURN"))
     private Multimap<Attribute, AttributeModifier> modify(Multimap<Attribute, AttributeModifier> original, @Local(argsOnly = true) EquipmentSlot slot) {
-        if (original.isEmpty()) {
-            return portlib$defaultAttributeModifiers().getAttributeModifiers(slot);
+        PortItemAttributeModifiers modifiers = portlib$defaultAttributeModifiers();
+        if (!modifiers.isEmpty()) {
+            return modifiers.getAttributeModifiers(slot);
         }
         return original;
     }

@@ -29,6 +29,8 @@ public abstract class AbstractArrowMixin implements IPortAbstractArrow {
     private @Nullable ItemStack portlib$pickupItemStack;
     @Unique
     private @Nullable ItemStack portlib$firedFromWeapon;
+    @Unique
+    private boolean portlib$setupDone;
 
     @Override
     public @Nullable ItemStack portlib$getPickupItem() {
@@ -48,6 +50,16 @@ public abstract class AbstractArrowMixin implements IPortAbstractArrow {
     @Override
     public void portlib$setFiredFromWeapon(@Nullable ItemStack stack) {
         this.portlib$firedFromWeapon = stack == null || stack.isEmpty() ? null : stack.copyWithCount(1);
+    }
+
+    @Override
+    public boolean portlib$isSetupDone() {
+        return portlib$setupDone;
+    }
+
+    @Override
+    public void portlib$setSetupDone(boolean setupDone) {
+        this.portlib$setupDone = setupDone;
     }
 
     /// 1.21 的箭矢本体保存实际拾取物和发射武器；1.20 没有这两个字段，因此桥层必须补齐。

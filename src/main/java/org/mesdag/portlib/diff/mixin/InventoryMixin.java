@@ -73,20 +73,35 @@ public abstract class InventoryMixin {
     private void onArmorHurt(
             CallbackInfo ci,
             @Local(argsOnly = true) DamageSource source,
+            @Local(argsOnly = true) int[] slots,
             @Share("actions") LocalRef<ItemStack$hurtAndBreakAction[]> actions
     ) {
         ItemStack$hurtAndBreakAction[] arr = actions.get();
-        if (arr == null) return;
-
         EnumMap<EquipmentSlot, PortArmorHurtEvent.ArmorEntry> armorMap = new EnumMap<>(EquipmentSlot.class);
-        for (int i = 0; i < arr.length; i++) {
-            ItemStack$hurtAndBreakAction action = arr[i];
-            if (action == null || action.notPrepared()) continue;
-            armorMap.put(EquipmentSlot.byTypeAndIndex(EquipmentSlot.Type.ARMOR, i), action.toEntry());
+        for (int i : slots) {
+            ItemStack stack = armor.get(i);
+            if (stack.isEmpty()) continue;
+            EquipmentSlot slot = EquipmentSlot.byTypeAndIndex(EquipmentSlot.Type.ARMOR, i);
+            ItemStack$hurtAndBreakAction action = arr != null && i >= 0 && i < arr.length ? arr[i] : null;
+            if (action != null && !action.notPrepared()) {
+                armorMap.put(slot, action.toEntry());
+            } else {
+                armorMap.put(slot, new PortArmorHurtEvent.ArmorEntry(stack, 0.0F));
+            }
         }
 
         PortArmorHurtEvent event = PortEventHandler.postEventWithReturn(new PortArmorHurtEvent(armorMap, player, source));
         if (event.isCanceled()) return;
-        event.getArmorMap().forEach((slot, entry) -> arr[slot.getIndex()].call(entry.armorItemStack, (int) entry.newDamage));
+        event.getArmorMap().forEach((slot, entry) -> {
+            int damage = (int) entry.newDamage;
+            if (damage <= 0) return;
+            int index = slot.getIndex();
+            ItemStack$hurtAndBreakAction action = arr != null && index >= 0 && index < arr.length ? arr[index] : null;
+            if (action != null) {
+                action.call(entry.armorItemStack, damage);
+            } else {
+                entry.armorItemStack.hurtAndBreak(damage, player, p -> p.broadcastBreakEvent(slot));
+            }
+        });
     }
 }

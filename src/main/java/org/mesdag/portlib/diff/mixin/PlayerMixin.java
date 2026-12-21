@@ -61,9 +61,17 @@ public abstract class PlayerMixin implements IPortPlayer {
     @Final
     protected static EntityDataAccessor<Byte> DATA_PLAYER_MODE_CUSTOMISATION;
 
+    @Shadow
+    private int sleepCounter;
+
     @Override
     public int portlib$getModelCustomisation() {
         return portlib$self().getEntityData().get(DATA_PLAYER_MODE_CUSTOMISATION);
+    }
+
+    @Override
+    public void portlib$resetSleepCounter() {
+        this.sleepCounter = 0;
     }
 
     @Inject(method = "eat", at = @At("HEAD"))
@@ -103,6 +111,17 @@ public abstract class PlayerMixin implements IPortPlayer {
 
     // region actuallyHurt
 
+    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingHurt(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
+    private void markCouldPost(CallbackInfo ci, @Share("couldPost") LocalBooleanRef couldPost) {
+        couldPost.set(true);
+    }
+
+    @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingHurt(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
+    private float syncContainerAfterLivingHurt(float original) {
+        IPortLivingEntity.of(portlib$self()).portlib$getDamageContainers().peek().setNewDamage(original);
+        return original;
+    }
+
     /// ```java
     /// damageAmount = this.getDamageAfterArmorAbsorb(damageSource, damageAmount);
     ///```
@@ -114,6 +133,7 @@ public abstract class PlayerMixin implements IPortPlayer {
     @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getDamageAfterArmorAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F"))
     private float setArmorReduction(Player instance, DamageSource damageSource, float damageAmount, Operation<Float> original) {
         PortDamageContainer container = IPortLivingEntity.of(portlib$self()).portlib$getDamageContainers().peek();
+        container.setNewDamage(damageAmount); // Forge hook 可能已修改伤害，这里同步进 container
         container.setReduction(PortDamageContainer.PortReduction.ARMOR, container.getNewDamage() - original.call(instance, damageSource, container.getNewDamage()));
         return container.getNewDamage(); // 即onLivingDamagePre方法替换掉的getDamageAfterMagicAbsorb方法的第二个参数
     }
@@ -167,9 +187,15 @@ public abstract class PlayerMixin implements IPortPlayer {
         return absorbed.get();
     }
 
-    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingHurt(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
-    private void markCouldPost(CallbackInfo ci, @Share("couldPost") LocalBooleanRef couldPost) {
-        couldPost.set(true);
+    @ModifyExpressionValue(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/ForgeHooks;onLivingDamage(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F", remap = false))
+    private float syncContainerAfterLivingDamage(float original) {
+        IPortLivingEntity.of(portlib$self()).portlib$getDamageContainers().peek().setNewDamage(original);
+        return original;
+    }
+
+    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;gameEvent(Lnet/minecraft/world/level/gameevent/GameEvent;)V", shift = At.Shift.AFTER))
+    private void onDamageTaken(CallbackInfo ci) {
+        IPortLivingEntityExtension.of(portlib$self()).onDamageTaken(IPortLivingEntity.of(portlib$self()).portlib$getDamageContainers().peek());
     }
 
     @Inject(method = "actuallyHurt", at = @At("RETURN"))
@@ -180,16 +206,14 @@ public abstract class PlayerMixin implements IPortPlayer {
         }
     }
 
-    @Inject(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;gameEvent(Lnet/minecraft/world/level/gameevent/GameEvent;)V", shift = At.Shift.AFTER))
-    private void onDamageTaken(CallbackInfo ci) {
-        IPortLivingEntityExtension.of(portlib$self()).onDamageTaken(IPortLivingEntity.of(portlib$self()).portlib$getDamageContainers().peek());
-    }
-
     // endregion actuallyHurt
 
-    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;stopSleepInBed(ZZ)V"))
-    private boolean canEntityContinueSleeping(Player instance, boolean wakeImmediately, boolean updateLevelForSleepingPlayers) {
-        return PortCanContinueSleepingEvent.canEntityContinueSleeping(portlib$self(), portlib$self().level().isDay() ? Player.BedSleepingProblem.NOT_POSSIBLE_NOW : null);
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/event/ForgeEventFactory;fireSleepingTimeCheck(Lnet/minecraft/world/entity/player/Player;Ljava/util/Optional;)Z", remap = false))
+    private boolean canEntityContinueSleeping(boolean original) {
+        PortCanContinueSleepingEvent event = new PortCanContinueSleepingEvent(portlib$self(), portlib$self().level().isDay() ? Player.BedSleepingProblem.NOT_POSSIBLE_NOW : null);
+        event.setContinueSleeping(original);
+        PortEventHandler.postEvent(event);
+        return event.mayContinueSleeping();
     }
 
     @ModifyVariable(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getFireAspect(Lnet/minecraft/world/entity/LivingEntity;)I"), name = "flag3")
@@ -211,6 +235,11 @@ public abstract class PlayerMixin implements IPortPlayer {
 
     @ModifyExpressionValue(method = "travel", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;flying:Z", opcode = Opcodes.GETFIELD))
     private boolean allowCreativeFlight(boolean original) {
+        return original || portlib$self().getAttributeValue(PortLib.CREATIVE_FLIGHT) > 0;
+    }
+
+    @ModifyExpressionValue(method = "causeFallDamage", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Abilities;mayfly:Z", opcode = Opcodes.GETFIELD))
+    private boolean allowCreativeFlightFallDamage(boolean original) {
         return original || portlib$self().getAttributeValue(PortLib.CREATIVE_FLIGHT) > 0;
     }
 

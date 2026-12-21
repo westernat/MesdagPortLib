@@ -18,7 +18,10 @@ public abstract class MinecraftMixin {
     private volatile boolean pause;
 
     @ModifyExpressionValue(method = "runTick", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;pause:Z", opcode = Opcodes.GETFIELD, ordinal = 2))
-    private boolean onClientPauseChangePre(boolean original, @Local(name = "flag1") boolean flag1) {
+    private boolean onClientPauseChangePre(boolean original, @Local(ordinal = 2) boolean flag1) {
+        if (original == flag1) {
+            return original;
+        }
         var event = new PortClientPauseChangeEvent.Pre(flag1);
         PortEventHandler.postEvent(event);
         if (event.isCanceled()) {

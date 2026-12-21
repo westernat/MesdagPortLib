@@ -13,6 +13,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
 import net.minecraftforge.common.world.BiomeModifier;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -27,10 +28,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.mesdag.portlib.datamap.PortDataMapType;
 import org.mesdag.portlib.datamap.builtin.PortCompostable;
 import org.mesdag.portlib.datamap.builtin.PortFurnaceFuel;
-import org.mesdag.portlib.diff.PortAdvancedAddEntityPayload;
-import org.mesdag.portlib.diff.PortRegistries;
-import org.mesdag.portlib.diff.PortSyncEffectParticlesS2C;
-import org.mesdag.portlib.diff.PortTagRedirector;
+import org.mesdag.portlib.diff.*;
 import org.mesdag.portlib.diff.attachment.PortAttachmentInternals;
 import org.mesdag.portlib.diff.attachment.PortAttachmentSync;
 import org.mesdag.portlib.diff.attachment.PortSyncAttachmentsPayload;
@@ -197,6 +195,7 @@ public class PortLib {
         ITEMS.getEntries().forEach(item -> ITEMS.addAlias(ResourceLocation.withDefaultNamespace(item.getId().getPath()), item.getId()));
 
         PortEventHandler.addListener((EntityAttributeModificationEvent event) -> {
+            IPortAttribute.of(ForgeMod.ENTITY_GRAVITY.get()).portlib$setSentiment(IPortAttributeExtension.Sentiment.NEUTRAL);
 //            ForcedChunkManager
             PortDataMapLoader.initDataMaps();
             PortModifyDefaultComponentsEvent.modifyComponents();

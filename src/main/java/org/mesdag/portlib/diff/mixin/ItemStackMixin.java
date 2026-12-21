@@ -38,6 +38,7 @@ import org.mesdag.portlib.wrapper.common.extensions.IPortItemExtension;
 import org.mesdag.portlib.wrapper.common.util.PortAttributeTooltipContext;
 import org.mesdag.portlib.wrapper.world.food.PortFoodProperties;
 import org.mesdag.portlib.wrapper.world.item.PortItem;
+import org.mesdag.portlib.wrapper.world.item.component.PortItemAttributeModifiers;
 import org.mesdag.portlib.wrapper.world.item.component.PortTool;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -296,17 +297,24 @@ public abstract class ItemStackMixin implements IPortItemStack {
     private void addAttributeTooltips(
             CallbackInfoReturnable<List<Component>> cir,
             @Local List<Component> list,
+            @Local(argsOnly = true) @Nullable Player player,
+            @Local(argsOnly = true) TooltipFlag isAdvanced,
             @Share("ctx") LocalRef<PortAttributeTooltipContext> ctx
     ) {
-        if (ctx.get() != null) {
-            PortEventHandler.postEvent(new PortAddAttributeTooltipsEvent(portlib$self(), list::add, ctx.get()));
+        PortAttributeTooltipContext context = ctx.get();
+        if (context == null) {
+            var itemCtx = PortItem.TooltipContext.of(player == null ? null : player.level());
+            context = PortAttributeTooltipContext.of(player, itemCtx, isAdvanced);
+            ctx.set(context);
         }
+        PortEventHandler.postEvent(new PortAddAttributeTooltipsEvent(portlib$self(), list::add, context));
     }
 
     @ModifyReturnValue(method = "getAttributeModifiers", at = @At("RETURN"))
     private Multimap<Attribute, AttributeModifier> withNewDefaultAttributeModifiers(Multimap<Attribute, AttributeModifier> original, @Local(argsOnly = true) EquipmentSlot slot) {
-        if (original.isEmpty()) {
-            return IPortItemExtension.of(getItem()).getDefaultPortAttributeModifiers(portlib$self()).getAttributeModifiers(slot);
+        PortItemAttributeModifiers modifiers = IPortItemExtension.of(getItem()).getDefaultPortAttributeModifiers(portlib$self());
+        if (!modifiers.isEmpty()) {
+            return modifiers.getAttributeModifiers(slot);
         }
         return original;
     }

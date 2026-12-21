@@ -65,6 +65,7 @@
         "LivingEntityAccessor",
         "LivingEntityMixin",
         "MappedRegistryMixin",
+        "MinecraftServerMixin",
         "MobEffectInstanceMixin",
         "MobEffectMixin",
         "MobMixin",

@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Cancellable;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -26,7 +25,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Set;
 
@@ -90,10 +88,10 @@ public abstract class MobEffectInstanceMixin implements IPortMobEffectInstance {
     }
 
     @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/effect/MobEffectInstance;applyEffect(Lnet/minecraft/world/entity/LivingEntity;)V"))
-    private boolean wrap(MobEffectInstance instance, LivingEntity entity, @Cancellable CallbackInfoReturnable<Boolean> cir) {
+    private boolean wrap(MobEffectInstance instance, LivingEntity entity) {
         if (effect instanceof PortMobEffect port) {
             if (hasRemainingDuration() && !port.applyEffectTick1211(entity, amplifier)) {
-                cir.setReturnValue(false);
+                entity.removeEffect(this.effect);
             }
             return false;
         }

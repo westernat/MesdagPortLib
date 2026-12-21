@@ -19,6 +19,9 @@ public interface IPortAbstractArrowExtension {
     @Diff
     default void setup(ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
         IPortAbstractArrow iArrow = IPortAbstractArrow.of(self());
+        if (iArrow.portlib$isSetupDone()) {
+            return;
+        }
         iArrow.portlib$setPickupItem(pickupItemStack);
 
         self().setCustomName(IPortItemStackExtension.of(pickupItemStack).getCustomName());
@@ -41,6 +44,23 @@ public interface IPortAbstractArrowExtension {
 
             // EnchantmentHelper.onProjectileSpawned(serverlevel, firedFromWeapon, this, item -> this.firedFromWeapon = null);
         }
+        iArrow.portlib$setSetupDone(true);
+    }
+
+    @Diff
+    default void setupIfNeeded(ItemStack pickupItemStack, @Nullable ItemStack firedFromWeapon) {
+        IPortAbstractArrow iArrow = IPortAbstractArrow.of(self());
+        if (iArrow.portlib$isSetupDone()) {
+            if (self().level() instanceof ServerLevel && firedFromWeapon != null && !firedFromWeapon.isEmpty() && iArrow.portlib$getFiredFromWeapon() == null) {
+                iArrow.portlib$setFiredFromWeapon(firedFromWeapon);
+                int i = EnchantmentHelper.getTagEnchantmentLevel(Enchantments.PIERCING, firedFromWeapon);
+                if (i > 0) {
+                    self().setPierceLevel((byte) i);
+                }
+            }
+            return;
+        }
+        setup(pickupItemStack, firedFromWeapon);
     }
 
     default ItemStack pickupItem() {

@@ -4,9 +4,10 @@ import com.google.common.collect.BiMap;
 import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.fml.event.IModBusEvent;
 import org.mesdag.portlib.diff.Diff;
 
-public class PortRegisterSpriteSourceTypesEvent extends Event {
+public class PortRegisterSpriteSourceTypesEvent extends Event implements IModBusEvent {
     private final BiMap<ResourceLocation, SpriteSourceType> types;
 
     @Diff

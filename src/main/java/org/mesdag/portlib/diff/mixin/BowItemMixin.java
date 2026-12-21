@@ -8,6 +8,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import org.mesdag.portlib.wrapper.common.extensions.IPortAbstractArrowExtension;
 import org.mesdag.portlib.wrapper.common.extensions.IPortBowItemExtension;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,6 +22,7 @@ public abstract class BowItemMixin implements IPortBowItemExtension {
 
     @ModifyExpressionValue(method = "releaseUsing", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/BowItem;customArrow(Lnet/minecraft/world/entity/projectile/AbstractArrow;)Lnet/minecraft/world/entity/projectile/AbstractArrow;", remap = false))
     private AbstractArrow wrap(AbstractArrow original, @Local(argsOnly = true) ItemStack stack, @Local(name = "itemstack") ItemStack itemstack) {
+        IPortAbstractArrowExtension.of(original).setupIfNeeded(itemstack.copyWithCount(1), stack);
         return customArrow(original, itemstack, stack);
     }
 }

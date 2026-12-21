@@ -63,9 +63,9 @@ public abstract class BlockMixin implements IPortBlock {
     }
 
     @WrapOperation(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;spawnAfterBreak(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;Z)V"))
-    private static void stop1(BlockState instance, ServerLevel level, BlockPos pos, ItemStack stack, boolean b, Operation<Void> original) {
+    private static void stop1(BlockState instance, ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience, Operation<Void> original) {
         List<ItemEntity> captured = portlib$stopCapturingDrops();
-        PortBlockDropsEvent.handleBlockDrops(level, pos, instance, null, captured, null, stack, () -> original.call(instance, level, pos, stack, false));
+        PortBlockDropsEvent.handleBlockDrops(level, pos, instance, null, captured, null, stack, dropExperience, () -> original.call(instance, level, pos, stack, false));
     }
 
     @Inject(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)Ljava/util/List;"))
@@ -74,9 +74,9 @@ public abstract class BlockMixin implements IPortBlock {
     }
 
     @WrapOperation(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;spawnAfterBreak(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;Z)V"))
-    private static void stop2(BlockState instance, ServerLevel level, BlockPos pos, ItemStack stack, boolean b, Operation<Void> original, @Local(argsOnly = true) @Nullable BlockEntity blockEntity) {
+    private static void stop2(BlockState instance, ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience, Operation<Void> original, @Local(argsOnly = true) @Nullable BlockEntity blockEntity) {
         List<ItemEntity> captured = portlib$stopCapturingDrops();
-        PortBlockDropsEvent.handleBlockDrops(level, pos, instance, blockEntity, captured, null, stack, () -> original.call(instance, level, pos, stack, false));
+        PortBlockDropsEvent.handleBlockDrops(level, pos, instance, blockEntity, captured, null, stack, dropExperience, () -> original.call(instance, level, pos, stack, false));
     }
 
     @Inject(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;"))
@@ -85,8 +85,8 @@ public abstract class BlockMixin implements IPortBlock {
     }
 
     @WrapOperation(method = "dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;spawnAfterBreak(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;Z)V"))
-    private static void stop3(BlockState instance, ServerLevel level, BlockPos pos, ItemStack stack, boolean b, Operation<Void> original, @Local(argsOnly = true) @Nullable BlockEntity blockEntity, @Local(argsOnly = true) @Nullable Entity entity) {
+    private static void stop3(BlockState instance, ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience, Operation<Void> original, @Local(argsOnly = true) @Nullable BlockEntity blockEntity, @Local(argsOnly = true) @Nullable Entity entity) {
         List<ItemEntity> captured = portlib$stopCapturingDrops();
-        PortBlockDropsEvent.handleBlockDrops(level, pos, instance, blockEntity, captured, entity, stack, () -> original.call(instance, level, pos, stack, false));
+        PortBlockDropsEvent.handleBlockDrops(level, pos, instance, blockEntity, captured, entity, stack, dropExperience, () -> original.call(instance, level, pos, stack, false));
     }
 }

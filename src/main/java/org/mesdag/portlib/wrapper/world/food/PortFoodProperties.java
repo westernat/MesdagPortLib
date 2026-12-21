@@ -27,7 +27,7 @@ public class PortFoodProperties {
         }
         FoodProperties food = builder.build();
         IPortFoodProperties iFood = IPortFoodProperties.of(food);
-        iFood.portlib$setEatSeconds(data.getFloat("eat_seconds"));
+        iFood.portlib$setEatSeconds(data.contains("eat_seconds", Tag.TAG_ANY_NUMERIC) ? data.getFloat("eat_seconds") : 1.6F);
         if (data.contains("using_converts_to", Tag.TAG_COMPOUND)) {
             iFood.portlib$setUsingConvertsTo(() -> ItemStack.of(data.getCompound("using_converts_to")));
         }

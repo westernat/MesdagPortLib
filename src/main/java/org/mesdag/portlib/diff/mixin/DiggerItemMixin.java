@@ -24,9 +24,21 @@ public abstract class DiggerItemMixin {
         return original;
     }
 
+    @ModifyReturnValue(method = "getDestroySpeed(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)F", at = @At("RETURN"))
+    private float useToolMiningSpeed(float original, ItemStack stack, BlockState state) {
+        PortTool tool = IPortItemStackExtension.of(stack).getTool();
+        if (tool != null) {
+            return tool.getMiningSpeed(state);
+        }
+        return original;
+    }
+
     @ModifyReturnValue(method = "isCorrectToolForDrops(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/block/state/BlockState;)Z",at=@At("RETURN"),remap = false)
     private boolean withTool(boolean original, ItemStack stack, BlockState state) {
         PortTriState triState = IPortItem.isCorrectToolForDrops(stack, state);
-        return original && !triState.isFalse();
+        if (!triState.isDefault()) {
+            return triState.isTrue();
+        }
+        return original;
     }
 }

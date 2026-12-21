@@ -42,6 +42,9 @@ public abstract class ServerLoginPacketListenerImplMixin {
     private boolean portlib$resuming;
 
     @Unique
+    private boolean portlib$stageActive;
+
+    @Unique
     private boolean portlib$placed;
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -54,27 +57,34 @@ public abstract class ServerLoginPacketListenerImplMixin {
     /// 状态再次进入 `handleAcceptedLogin`（会在断开清理阶段造成重复/悬挂动作）。
     @Inject(method = "handleAcceptedLogin", at = @At("HEAD"), cancellable = true)
     private void portlib$preventReaccept(CallbackInfo ci) {
-        if (portlib$placed) {
+        if (portlib$placed || portlib$stageActive) {
             ci.cancel();
         }
     }
 
     @Inject(method = "onDisconnect", at = @At("HEAD"))
     private void portlib$clearConfigOnDisconnect(CallbackInfo ci) {
+        this.portlib$stageActive = false;
         PortConfigurationManager.clearServerStage(this.connection);
     }
 
     @Inject(method = "placeNewPlayer", at = @At("HEAD"), cancellable = true)
     private void portlib$delayPlaceNewPlayer(ServerPlayer p_143700_, CallbackInfo ci) {
         if (portlib$resuming) return;
-        if (!PortConfigurationManager.shouldUseConfigurationStage(this.connection)) return;
-        PortConfigurationManager.startServerStage(this.connection, () -> {
-            portlib$resuming = true;
+        if (portlib$stageActive) {
+            ci.cancel();
+            return;
+        }
+        if (!PortConfigurationManager.shouldUseConfigurationStage(connection)) return;
+        this.portlib$stageActive = true;
+        PortConfigurationManager.startServerStage(connection, () -> {
+            this.portlib$stageActive = false;
+            this.portlib$resuming = true;
             try {
                 placeNewPlayer(p_143700_);
-                portlib$placed = true;
+                this.portlib$placed = true;
             } finally {
-                portlib$resuming = false;
+                this.portlib$resuming = false;
             }
         });
         ci.cancel();

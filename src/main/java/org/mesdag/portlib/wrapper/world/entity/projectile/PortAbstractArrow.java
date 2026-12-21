@@ -30,7 +30,7 @@ public abstract class PortAbstractArrow extends AbstractArrow implements IPortPr
     ) {
         this(entityType, level);
         setPos(x, y, z);
-        IPortAbstractArrowExtension.of(this).setup(pickupItemStack, firedFromWeapon);
+        IPortAbstractArrowExtension.of(this).setupIfNeeded(pickupItemStack, firedFromWeapon);
     }
 
     protected PortAbstractArrow(

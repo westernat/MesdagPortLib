@@ -70,7 +70,7 @@ public class PortBlockDropsEvent extends BlockEvent {
         this.experience = experience;
     }
 
-    public static void handleBlockDrops(ServerLevel level, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, List<ItemEntity> drops, @Nullable Entity breaker, ItemStack tool, Runnable spawnAfterBreak) {
+    public static void handleBlockDrops(ServerLevel level, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, List<ItemEntity> drops, @Nullable Entity breaker, ItemStack tool, boolean dropExperience, Runnable spawnAfterBreak) {
         PortBlockDropsEvent event = new PortBlockDropsEvent(level, pos, state, blockEntity, drops, breaker, tool);
         PortEventHandler.postEvent(event);
         if (!event.isCanceled()) {
@@ -78,7 +78,7 @@ public class PortBlockDropsEvent extends BlockEvent {
                 level.addFreshEntity(entity);
             }
             spawnAfterBreak.run();
-            if (event.getDroppedExperience() > 0) {
+            if (dropExperience && event.getDroppedExperience() > 0) {
                 state.getBlock().popExperience(level, pos, event.getDroppedExperience());
             }
         }

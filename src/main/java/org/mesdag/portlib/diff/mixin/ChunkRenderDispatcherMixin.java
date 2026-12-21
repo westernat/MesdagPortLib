@@ -6,8 +6,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.ChunkBufferBuilderPack;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher;
 import net.minecraft.client.renderer.chunk.RenderChunkRegion;
 import net.minecraft.client.renderer.chunk.RenderRegionCache;
@@ -22,9 +26,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import javax.annotation.Nullable;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -65,9 +69,6 @@ public abstract class ChunkRenderDispatcherMixin {
 
         @Mixin(ChunkRenderDispatcher.RenderChunk.RebuildTask.class)
         public abstract static class RebuildTaskMixin implements IPortRebuildTask {
-            @Shadow
-            @Nullable
-            protected RenderChunkRegion region;
             @Unique
             private List<PortAddSectionGeometryEvent.PortAdditionalSectionRenderer> portlib$additionalRenderers = List.of();
 
@@ -76,28 +77,31 @@ public abstract class ChunkRenderDispatcherMixin {
                 this.portlib$additionalRenderers = additionalRenderers;
             }
 
-            @WrapOperation(method = "compile", at = @At(value = "INVOKE", target = "Ljava/util/Set;iterator()Ljava/util/Iterator;"))
-            private <E> Iterator<E> addAdditionalGeometry(
-                    Set<E> instance,
-                    Operation<Iterator<E>> original,
+            @Inject(method = "compile", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;translucent()Lnet/minecraft/client/renderer/RenderType;", ordinal = 0, shift = At.Shift.BEFORE))
+            private void addAdditionalGeometry(
+                    CallbackInfoReturnable<Object> cir,
                     @Local(argsOnly = true) ChunkBufferBuilderPack pack,
-                    @Local(name = "posestack") PoseStack posestack
+                    @Local PoseStack posestack,
+                    @Local Set<RenderType> set,
+                    @Local RenderChunkRegion renderchunkregion
             ) {
                 if (portlib$additionalRenderers.isEmpty()) {
-                    return original.call(instance);
+                    return;
                 }
                 var context = new PortAddSectionGeometryEvent.PortSectionRenderingContext(
                         type -> {
-                            instance.add((E) type);
-                            return pack.builder(type);
+                            BufferBuilder builder = pack.builder(type);
+                            if (set.add(type)) {
+                                builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+                            }
+                            return builder;
                         },
-                        region,
+                        renderchunkregion,
                         posestack
                 );
                 for (var renderer : portlib$additionalRenderers) {
                     renderer.render(context);
                 }
-                return original.call(instance);
             }
         }
     }

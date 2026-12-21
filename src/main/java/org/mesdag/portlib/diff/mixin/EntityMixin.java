@@ -1,11 +1,13 @@
 package org.mesdag.portlib.diff.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -28,7 +30,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -64,6 +65,11 @@ public abstract class EntityMixin implements IPortEntity, PortSelfGetter<Entity>
         return IPortEntityDimensions.of(dimensions).portlib$getAttachments();
     }
 
+    @ModifyReturnValue(method = "getEyeHeight(Lnet/minecraft/world/entity/Pose;Lnet/minecraft/world/entity/EntityDimensions;)F", at = @At("RETURN"))
+    private float applyEyeHeight(float original, @Local(argsOnly = true) EntityDimensions dimensions) {
+        return IPortEntityDimensions.of(dimensions).portlib$getEyeHeight();
+    }
+
     @Inject(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V"))
     private void loadAttachments(CompoundTag compound, CallbackInfo ci) {
         if (compound.contains(ATTACHMENTS_NBT_KEY, Tag.TAG_COMPOUND)) {
@@ -94,12 +100,10 @@ public abstract class EntityMixin implements IPortEntity, PortSelfGetter<Entity>
 
     // region attributes
 
-    @ModifyVariable(method = "setRemainingFireTicks", at = @At("HEAD"), argsOnly = true)
-    private int applyBurningTime(int ticks) {
-        if (portlib$self() instanceof LivingEntity living) {
-            return (int) (ticks * living.getAttributeValue(PortLib.BURNING_TIME));
-        }
-        return ticks;
+    @ModifyExpressionValue(method = "setSecondsOnFire", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/ProtectionEnchantment;getFireAfterDampener(Lnet/minecraft/world/entity/LivingEntity;I)I"))
+    private int applyBurningTime(int original) {
+        LivingEntity living = (LivingEntity) portlib$self();
+        return Mth.ceil(original * living.getAttributeValue(PortLib.BURNING_TIME));
     }
 
     // endregion attributes

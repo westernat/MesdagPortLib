@@ -20,7 +20,7 @@ public interface IPortArrowItemExtension extends PortProjectileItem {
 
     default AbstractArrow createArrow(Level level, ItemStack ammo, LivingEntity shooter, @Nullable ItemStack weapon) {
         AbstractArrow arrow = self().createArrow(level, ammo, shooter);
-        IPortAbstractArrowExtension.of(arrow).setup(ammo.copyWithCount(1), weapon);
+        IPortAbstractArrowExtension.of(arrow).setupIfNeeded(ammo.copyWithCount(1), weapon);
         return arrow;
     }
 
@@ -31,7 +31,7 @@ public interface IPortArrowItemExtension extends PortProjectileItem {
     @Override
     default Projectile asProjectile(Level level, Position pos, ItemStack stack, Direction direction) {
         Arrow arrow = new Arrow(level, pos.x(), pos.y(), pos.z());
-        IPortAbstractArrowExtension.of(arrow).setup(stack.copyWithCount(1), null);
+        IPortAbstractArrowExtension.of(arrow).setupIfNeeded(stack.copyWithCount(1), null);
         arrow.pickup = AbstractArrow.Pickup.ALLOWED;
         return arrow;
     }

@@ -15,6 +15,10 @@ public interface IPortAbstractArrow extends IPortAbstractArrowExtension {
 
     void portlib$setFiredFromWeapon(@Nullable ItemStack stack);
 
+    boolean portlib$isSetupDone();
+
+    void portlib$setSetupDone(boolean setupDone);
+
     static IPortAbstractArrow of(AbstractArrow arrow) {
         return (IPortAbstractArrow) arrow;
     }

@@ -43,7 +43,6 @@ public abstract class ServerEntityMixin {
         PortAttachmentSync.syncInitialEntityAttachments(entity, player, consumer);
 
         if (entity instanceof IPortLivingEntity living && living.portlib$isDirty()) {
-            living.portlib$setDirty(false);
             consumer.accept(new PortSyncEffectParticlesS2C(entity.getId(), living.portlib$getEffectParticles()).toVanillaClientbound());
         }
     }

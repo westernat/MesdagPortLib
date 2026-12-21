@@ -4,6 +4,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.mesdag.portlib.diff.Diff;
@@ -63,13 +64,14 @@ public abstract class PortMobEffectEvent<E extends MobEffectEvent> extends PortL
 
     public static class Applicable extends MobEffectEvent {
         protected PortResult result = PortResult.DEFAULT;
-        @Nullable
-        private final Entity source;
+        private final @Nullable Entity source;
+        private final boolean original;
 
         @Diff
-        public Applicable(LivingEntity living, MobEffectInstance effectInstance, @Nullable Entity source) {
+        public Applicable(LivingEntity living, MobEffectInstance effectInstance, @Nullable Entity source, boolean original) {
             super(living, effectInstance);
             this.source = source;
+            this.original = original;
         }
 
         @Override
@@ -93,11 +95,12 @@ public abstract class PortMobEffectEvent<E extends MobEffectEvent> extends PortL
             if (result == PortResult.APPLY) {
                 return true;
             }
-            return result == PortResult.DEFAULT && getEntity().canBeAffected(getEffectInstance());
+            return result == PortResult.DEFAULT && original;
         }
 
-        public static boolean canMobEffectBeApplied(LivingEntity entity, MobEffectInstance effect, @Nullable Entity source) {
-            var event = new PortMobEffectEvent.Applicable(entity, effect, source);
+        @ApiStatus.Internal
+        public static boolean canMobEffectBeApplied(LivingEntity entity, MobEffectInstance effect, @Nullable Entity source, boolean original) {
+            var event = new PortMobEffectEvent.Applicable(entity, effect, source, original);
             return PortEventHandler.postEventWithReturn(event).getApplicationResult();
         }
 

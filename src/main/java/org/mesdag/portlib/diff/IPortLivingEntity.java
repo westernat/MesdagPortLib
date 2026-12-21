@@ -22,6 +22,10 @@ public interface IPortLivingEntity extends IPortLivingEntityExtension {
 
     boolean portlib$isDirty();
 
+    boolean portlib$isDeathEffectsTriggered();
+
+    void portlib$setDeathEffectsTriggered(boolean triggered);
+
     static IPortLivingEntity of(LivingEntity living) {
         return (IPortLivingEntity) living;
     }

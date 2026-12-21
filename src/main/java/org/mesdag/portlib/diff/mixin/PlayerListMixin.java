@@ -47,13 +47,12 @@ public abstract class PlayerListMixin {
     // region PlayerRespawnPositionEvent
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    @Inject(method = "respawn", at = @At(value = "NEW", target = "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/server/level/ServerLevel;Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/server/level/ServerPlayer;"))
-    private void firePlayerRespawnPositionEvent(
-            ServerPlayer player,
-            boolean keepEverything,
-            CallbackInfoReturnable<ServerPlayer> cir,
-            @Local(name = "optional") Optional<Vec3> optional,
-            @Local(name = "serverlevel1") ServerLevel serverlevel1,
+    @ModifyVariable(method = "respawn", at = @At("STORE"), ordinal = 1)
+    private ServerLevel firePlayerRespawnPositionEvent(
+            ServerLevel serverlevel1,
+            @Local Optional<Vec3> optional,
+            @Local(argsOnly = true) ServerPlayer player,
+            @Local(argsOnly = true) boolean keepEverything,
             @Share("copyState") LocalRef<PortTriState> copyState,
             @Share("dimensiontransition") LocalRef<PortDimensionTransition> dimensiontransition
     ) {
@@ -66,20 +65,18 @@ public abstract class PlayerListMixin {
             copyState.set(event.copyOriginalSpawnPosition() ? PortTriState.TRUE : PortTriState.FALSE);
         }
         dimensiontransition.set(event.getDimensionTransition());
+        return event.getDimensionTransition().newLevel();
     }
 
     @Inject(method = "respawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;setMainArm(Lnet/minecraft/world/entity/HumanoidArm;)V", shift = At.Shift.AFTER))
     private void copyOriginalSpawnPosition(
             CallbackInfoReturnable<ServerPlayer> cir,
-            @Local(name = "blockpos") BlockPos blockpos,
-            @Local(name = "f") float f,
-            @Local(name = "flag") boolean flag,
-            @Local(name = "serverlevel1") ServerLevel serverlevel1,
-            @Local(name = "serverplayer") ServerPlayer serverplayer,
+            @Local(argsOnly = true) ServerPlayer player,
+            @Local(ordinal = 1) ServerPlayer serverplayer,
             @Share("copyState") LocalRef<PortTriState> copyState
     ) {
         if (copyState.get().isTrue()) {
-            serverplayer.setRespawnPosition(serverlevel1.dimension(), blockpos, f, flag, false);
+            serverplayer.setRespawnPosition(serverplayer.serverLevel().dimension(), player.getRespawnPosition(), player.getRespawnAngle(), player.isRespawnForced(), false);
         }
     }
 
@@ -91,12 +88,12 @@ public abstract class PlayerListMixin {
         return !copyState.get().isTrue();
     }
 
-    @ModifyVariable(method = "respawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"), name = "blockpos")
+    @ModifyVariable(method = "respawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private BlockPos blockpos(BlockPos blockpos, @Share("dimensiontransition") LocalRef<PortDimensionTransition> dimensiontransition) {
         return BlockPos.containing(dimensiontransition.get().pos().apply(Vec3.atBottomCenterOf(blockpos)));
     }
 
-    @ModifyVariable(method = "respawn", at = @At("STORE"), name = "vec3")
+    @ModifyVariable(method = "respawn", at = @At("STORE"), ordinal = 0)
     private Vec3 vec3(Vec3 vec3, @Share("dimensiontransition") LocalRef<PortDimensionTransition> dimensiontransition) {
         return dimensiontransition.get().pos().apply(vec3);
     }

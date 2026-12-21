@@ -20,7 +20,7 @@ public abstract class FoodPropertiesMixin implements IPortFoodProperties {
     @Final
     private List<Pair<Supplier<MobEffectInstance>, Float>> effects;
     @Unique
-    private float portlib$eatSeconds;
+    private float portlib$eatSeconds = 1.6F;
     @Unique
     private Supplier<@Nullable ItemStack> portlib$usingConvertsTo = () -> null;
 

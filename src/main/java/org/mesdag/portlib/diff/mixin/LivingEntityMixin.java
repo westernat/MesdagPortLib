@@ -77,6 +77,8 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
     private List<ParticleOptions> portlib$effectParticles = List.of();
     @Unique
     private boolean portlib$dirty = false;
+    @Unique
+    private boolean portlib$deathEffectsTriggered = false;
 
     @Override
     public void portlib$setDamageContainers(Stack<PortDamageContainer> damageContainers) {
@@ -106,6 +108,16 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
     @Override
     public boolean portlib$isDirty() {
         return portlib$dirty;
+    }
+
+    @Override
+    public boolean portlib$isDeathEffectsTriggered() {
+        return portlib$deathEffectsTriggered;
+    }
+
+    @Override
+    public void portlib$setDeathEffectsTriggered(boolean triggered) {
+        this.portlib$deathEffectsTriggered = triggered;
     }
 
     // region hurt
@@ -300,12 +312,12 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
 
     @ModifyExpressionValue(method = "addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;canBeAffected(Lnet/minecraft/world/effect/MobEffectInstance;)Z"))
     private boolean canMobEffectBeApplied1(boolean original, @Local(argsOnly = true) MobEffectInstance instance, @Local(argsOnly = true) @Nullable Entity entity) {
-        return original && PortMobEffectEvent.Applicable.canMobEffectBeApplied(portlib$self(), instance, entity);
+        return PortMobEffectEvent.Applicable.canMobEffectBeApplied(portlib$self(), instance, entity, original);
     }
 
     @ModifyExpressionValue(method = "forceAddEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;canBeAffected(Lnet/minecraft/world/effect/MobEffectInstance;)Z"))
     private boolean canMobEffectBeApplied2(boolean original, @Local(argsOnly = true) MobEffectInstance instance, @Local(argsOnly = true) @Nullable Entity entity) {
-        return original && PortMobEffectEvent.Applicable.canMobEffectBeApplied(portlib$self(), instance, entity);
+        return PortMobEffectEvent.Applicable.canMobEffectBeApplied(portlib$self(), instance, entity, original);
     }
 
     @WrapOperation(method = "checkTotemDeathProtection", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;removeAllEffects()Z"))
@@ -364,7 +376,7 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
     @ModifyVariable(method = "travel", at = @At(value = "STORE", ordinal = 0), name = "f6")
     private float applyWaterMovementEfficiency(float f6) {
         float efficiency = (float) getAttributeValue(PortLib.WATER_MOVEMENT_EFFICIENCY);
-        return Math.max(f6, efficiency * 3.0F);
+        return Math.min(3.0F, f6 + efficiency * 3.0F);
     }
 
     @ModifyReturnValue(method = "getBlockSpeedFactor", at = @At("RETURN"))
@@ -372,9 +384,9 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         return Mth.lerp((float) getAttributeValue(PortLib.MOVEMENT_EFFICIENCY), original, 1.0F);
     }
 
-    @ModifyExpressionValue(method = "causeFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;calculateFallDamage(FF)I"))
-    private int applyFallDamageMultiplier(int original) {
-        return Math.max(0, Mth.ceil(original * getAttributeValue(PortLib.FALL_DAMAGE_MULTIPLIER)));
+    @ModifyVariable(method = "calculateFallDamage", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private float applyFallDamageMultiplier(float damageMultiplier) {
+        return (float) (damageMultiplier * getAttributeValue(PortLib.FALL_DAMAGE_MULTIPLIER));
     }
 
     @ModifyExpressionValue(method = "calculateFallDamage", at = @At(value = "CONSTANT", args = "floatValue=3.0"))
@@ -382,9 +394,13 @@ public abstract class LivingEntityMixin implements IPortLivingEntity, PortSelfGe
         return (float) getAttributeValue(PortLib.SAFE_FALL_DISTANCE);
     }
 
-    @ModifyReturnValue(method = "increaseAirSupply", at = @At("RETURN"))
-    private int applyOxygenBonus(int original) {
-        return Math.min(original + (int) getAttributeValue(PortLib.OXYGEN_BONUS), portlib$self().getMaxAirSupply());
+    @ModifyReturnValue(method = "decreaseAirSupply", at = @At("RETURN"))
+    private int applyOxygenBonus(int original, @Local(argsOnly = true) int currentAir) {
+        double bonus = getAttributeValue(PortLib.OXYGEN_BONUS);
+        if (bonus > 0.0 && portlib$self().getRandom().nextDouble() >= 1.0 / (bonus + 1.0)) {
+            return currentAir;
+        }
+        return original;
     }
 
     @ModifyVariable(method = "setAbsorptionAmount", at = @At("HEAD"), argsOnly = true)
