@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.Vec3;
+import org.mesdag.portlib.diff.IPortPlayer;
 import org.mesdag.portlib.diff.IPortServerPlayer;
 import org.mesdag.portlib.diff.attachment.PortAttachmentSync;
 import org.mesdag.portlib.event.entity.player.PortCanPlayerSleepEvent;
@@ -97,7 +98,7 @@ public abstract class ServerPlayerMixin implements IPortServerPlayer {
         Either<Player.BedSleepingProblem, Unit> result = PortCanPlayerSleepEvent.canPlayerStartSleeping(portlib$self(), at, original);
         if (original.left().isPresent() && result.right().isPresent()) {
             portlib$self().startSleeping(at);
-            IPortPlayerExtension.of(portlib$self()).portlib$resetSleepCounter();
+            IPortPlayer.of(portlib$self()).portlib$resetSleepCounter();
             portlib$self().awardStat(Stats.SLEEP_IN_BED);
             CriteriaTriggers.SLEPT_IN_BED.trigger(portlib$self());
             portlib$self().serverLevel().updateSleepingPlayerList();

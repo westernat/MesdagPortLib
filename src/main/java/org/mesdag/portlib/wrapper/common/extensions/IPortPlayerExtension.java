@@ -39,9 +39,6 @@ public interface IPortPlayerExtension extends IPortLivingEntityExtension {
         return new AABB(pos).distanceToSqr(self().getEyePosition()) < Mth.square(blockInteractionRange() + distance);
     }
 
-    default void portlib$resetSleepCounter() {
-    }
-
     static IPortPlayerExtension of(Player player) {
         return (IPortPlayerExtension) player;
     }

@@ -7,6 +7,8 @@ import org.mesdag.portlib.wrapper.common.extensions.IPortPlayerExtension;
 public interface IPortPlayer extends PortSelfGetter<Player>, IPortPlayerExtension {
     int portlib$getModelCustomisation();
 
+    void portlib$resetSleepCounter();
+
     static IPortPlayer of(Player player) {
         return (IPortPlayer) player;
     }
