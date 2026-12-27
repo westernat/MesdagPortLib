@@ -77,7 +77,7 @@ public abstract class ChunkRenderDispatcherMixin {
                 this.portlib$additionalRenderers = additionalRenderers;
             }
 
-            @Inject(method = "compile", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;translucent()Lnet/minecraft/client/renderer/RenderType;", ordinal = 0, shift = At.Shift.BEFORE))
+            @Inject(method = "compile", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;translucent()Lnet/minecraft/client/renderer/RenderType;", ordinal = 0))
             private void addAdditionalGeometry(
                     CallbackInfoReturnable<Object> cir,
                     @Local(argsOnly = true) ChunkBufferBuilderPack pack,
